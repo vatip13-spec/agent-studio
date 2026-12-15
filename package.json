@@ -1,0 +1,21 @@
+{
+  "name": "ai-crossbreeder",
+  "version": "1.6.2",
+  "description": "Local multi-project workspace for Codex, Antigravity and Claude Code",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "antigravity",
+    "codex",
+    "cli",
+    "multi-agent",
+    "orchestrator",
+    "gui"
+  ],
+  "license": "MIT"
+}

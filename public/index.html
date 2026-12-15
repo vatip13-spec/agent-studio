@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>AI 교배기</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/mobile.css"><link rel="stylesheet" href="/controls.css"><script src="/activity.js" defer></script><script src="/quota-view.js" defer></script><script src="/app.js" defer></script></head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/" aria-label="AI 교배기 홈"><span class="brand-icon">✳</span><span class="brand-name">AI 교배기</span><span class="version">1.6.2</span></a><button class="icon sidebar-close" data-action="menu" aria-label="프로젝트 목록 닫기">×</button>
+    <button class="primary full" data-action="new-project"><span>＋</span> 새 프로젝트</button>
+    <label class="search"><span>⌕</span><input id="project-search" placeholder="프로젝트 찾기" aria-label="프로젝트 찾기"></label>
+    <div class="section-label">프로젝트 <span id="project-count">0</span></div>
+    <nav id="project-list" aria-label="프로젝트 목록"></nav>
+    <div class="sidebar-bottom"><button data-action="queue" class="nav-button">◷ <span>진행 중인 작업</span><span id="queue-count" class="counter">0</span></button><button data-action="presets" class="nav-button">☷ <span>협업 프리셋</span></button><button data-action="settings" class="nav-button">⚙ <span>연결 및 설정</span></button><p>프로젝트마다 대화와 자료를 따로 보관합니다.</p></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><button class="icon mobile-menu" data-action="menu" aria-label="프로젝트 목록 열기">☰</button><div id="breadcrumb" class="breadcrumb">내 작업실</div><div class="top-actions"><span id="connection" class="connection">연결 중</span><button class="quiet" data-action="quota" title="구독 사용량 새로고침">사용량 ↻</button></div></header>
+    <div class="quota-toolbar"><span>구독 잔여량 · 5시간 / 위클리</span><button class="text-button" data-action="toggle-quotas" id="quota-collapse" aria-expanded="true">사용량 접기</button><span id="mode-badge" class="pill">실제 실행</span></div><section id="quota-cards" class="quota-strip" aria-label="선택한 에이전트의 구독 잔여량"></section>
+    <div class="workspace">
+      <section class="conversation">
+        <header class="room-header"><div class="room-heading"><div class="room-title-row"><h1 id="room-title">AI 교배기</h1><button id="rename-room-button" class="title-edit" data-action="rename-room" title="채팅방 이름 변경" aria-label="채팅방 이름 변경">✎ <span>이름 변경</span></button><form id="room-title-edit" class="room-rename-form hidden"><input id="room-title-name" data-room-name maxlength="100" required aria-label="대화방 새 이름"><button type="submit" aria-label="이름 저장" title="저장">✓</button><button type="button" data-action="cancel-room-rename" aria-label="이름 변경 취소" title="취소">×</button></form></div><p id="room-subtitle">프로젝트를 추가하거나 선택해 주세요.</p></div><div class="room-actions"><button class="quiet" data-action="knowledge" title="프로젝트 구조·내용 정리" aria-label="프로젝트 구조·내용 정리"><span class="desktop-label">구조·내용</span><span class="mobile-label" aria-hidden="true">구조</span></button><button id="context-toggle" class="quiet" data-action="toggle-context" aria-expanded="false" title="주입 자료와 대화 메모 관리" aria-label="자료·컨텍스트 열기"><span class="desktop-label">자료·컨텍스트</span><span class="mobile-label" aria-hidden="true">자료</span></button><button id="new-room" class="quiet" data-action="new-room" aria-label="새 대화 만들기"><span class="desktop-label">＋ 새 대화</span><span class="mobile-label" aria-hidden="true">＋</span></button><button id="room-options" class="hidden" data-action="room-options" aria-label="대화방 관리" tabindex="-1">관리</button></div></header>
+        <div id="timeline" class="timeline" role="log" aria-label="대화 내역"></div>
+        <div class="composer-area" id="composer-area">
+          <div id="queue-note" class="queue-note" role="status" aria-live="polite"></div>
+          <form id="composer" class="composer">
+            <div id="preset-row" class="preset-row hidden"><label for="preset-select">협업 프리셋</label><select id="preset-select" aria-label="협업 프리셋"></select><button type="button" class="text-button" data-action="execution-settings">단계 선택</button><button type="button" class="text-button" data-action="presets">관리</button><details id="stage-preview"><summary>실행 순서</summary><div id="run-overview" class="stage-overview" aria-label="이번 실행 단계"></div></details></div>
+            <textarea id="message" rows="3" placeholder="상의할 내용이나 요청할 작업을 적어 주세요." aria-label="메시지"></textarea>
+            <div class="composer-footer">
+              <div class="compose-controls">
+                <label class="compose-control task-control"><span>작업</span><select id="composer-task" aria-label="작업 방식"><option value="discuss">상의</option><option value="build">만들기</option><option value="compare">의견 비교</option><option value="pipeline">단계별 협업</option></select></label>
+                <label class="compose-control" id="composer-agent-label"><span>담당</span><select id="composer-agent" aria-label="담당 AI"></select></label>
+                <div id="composer-models" class="composer-models" aria-label="모델과 추론 강도"></div>
+                <label class="compose-control policy-control"><span>진행</span><select id="composer-policy" aria-label="진행 방식"><option value="consult">결정할 때 상의</option><option value="auto">자동 진행</option></select></label>
+                <button type="button" class="execution-button compose-settings" data-action="execution-settings" aria-label="이번 실행의 모델·단계 설정" title="이번 실행의 모델·단계 설정">⚙</button>
+              </div>
+              <input type="checkbox" id="allow-write" hidden>
+            </div>
+            <button type="submit" id="send-button" class="primary" aria-label="메시지 보내기"><span class="send-label">보내기 ↑</span><span class="send-icon" aria-hidden="true">↑</span></button>
+          </form>
+          <div class="compose-caption"><span id="composer-hint">상의 · 파일 변경 없음</span><span class="keyboard-hint">Enter 전송 · Shift + Enter 줄바꿈</span></div>
+        </div>
+      </section>
+      <aside class="context-panel" id="context-panel" aria-label="대화 컨텍스트"><div class="panel-heading"><h2>컨텍스트</h2><button class="icon" data-action="toggle-context" aria-label="컨텍스트 닫기">×</button></div><div id="context-content"></div></aside>
+    </div>
+  </main>
+</div>
+<dialog id="modal"><div class="modal-head"><div><p class="eyebrow" id="modal-eyebrow">AI 교배기</p><h2 id="modal-title"></h2></div><button class="icon" data-action="close-modal" aria-label="창 닫기">×</button></div><div id="modal-body"></div></dialog>
+<dialog id="picker"><div class="modal-head"><h2 id="picker-title">폴더 선택</h2><button class="icon" data-action="close-picker" aria-label="선택창 닫기">×</button></div><div class="picker-nav"><button class="quiet" data-action="picker-up">↑ 상위</button><input id="picker-path" aria-label="폴더 경로"><button class="quiet" data-action="picker-go">이동</button></div><div id="picker-drives"></div><p id="picker-storage-note" class="help picker-storage-note" role="status"></p><div id="picker-items" class="picker-items"></div><div class="modal-footer"><span id="picker-help">사용할 폴더를 열고 선택해 주세요.</span><button class="primary" id="picker-select" data-action="picker-select">이 폴더 선택</button></div></dialog>
+<button id="context-backdrop" class="panel-backdrop" data-action="toggle-context" aria-label="자료·컨텍스트 닫기" tabindex="-1"></button><button id="sidebar-backdrop" class="sidebar-backdrop" data-action="menu" aria-label="프로젝트 목록 닫기" tabindex="-1"></button><input type="file" id="preset-import" accept="application/json,.json" hidden><div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body></html>

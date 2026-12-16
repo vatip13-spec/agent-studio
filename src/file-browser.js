@@ -40,4 +40,12 @@ async function browse(dir, { home = os.homedir(), env = process.env, platform = 
   const drives=platform==='win32'?'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x=>x+':\\').filter(x=>fs.existsSync(x)):['/'];
   return {path:target,parent:path.dirname(target),drives,locations,entries,termux,notice:[fallbackNotice,storageNotice].filter(Boolean).join('\n')};
 }
-module.exports={browse,readableDirectory};
+async function createDirectory(parent,name){
+  if(typeof parent!=='string'||!path.isAbsolute(parent))throw new Error('폴더를 열고 다시 시도해 주세요.');
+  if(typeof name!=='string'||!name.trim()||name==='.'||name==='..'||/[<>:"/\\|?*\x00-\x1f]/.test(name)||/[. ]$/.test(name)||/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name))throw new Error('올바른 새 폴더 이름을 입력해 주세요. 경로 구분자와 특수 문자는 사용할 수 없습니다.');
+  try{
+    const base=await fs.promises.realpath(parent);if(!(await fs.promises.stat(base)).isDirectory())throw new Error('상위 폴더를 찾을 수 없습니다.');
+    const target=path.join(base,name);await fs.promises.mkdir(target);return {path:target};
+  }catch(err){if(err.code==='EEXIST')throw new Error('같은 이름의 파일이나 폴더가 이미 있습니다.');if(['EACCES','EPERM','EROFS'].includes(err.code))throw new Error('이 위치에 폴더를 만들 권한이 없습니다. 폰 저장소라면 Android 저장소 권한을 확인해 주세요.');if(err.code==='ENOENT')throw new Error('상위 폴더를 찾을 수 없습니다. 폴더를 다시 열어 주세요.');throw err;}
+}
+module.exports={browse,readableDirectory,createDirectory};

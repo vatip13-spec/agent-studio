@@ -8,6 +8,8 @@ const { ModelCatalog } = require('./src/model-catalog');
 const modelCatalog = new ModelCatalog();
 const { getQuotas } = require('./src/quota');
 const { getWorkspaceGitInfo } = require('./src/git-utils');
+const projectGit = require('./src/project-git');
+const { createDirectory } = require('./src/file-browser');
 const { discoverTailscale, NetworkAccess, networkEnvironment } = require('./src/network-access');
 const HOST = '127.0.0.1', PORT = Number(process.env.PORT) || 4318;
 const access = new NetworkAccess(PORT);
@@ -49,9 +51,23 @@ const server = http.createServer(async (req, res) => {
     if (method === 'GET' && route === '/api/env') return json(res, await inspectEnvironment(studio.state.settings));
     if (method === 'GET' && route === '/api/quotas') return json(res, await quotas(url.searchParams.get('refresh') === '1'));
     if (method === 'GET' && route === '/api/browse') return json(res, await (url.searchParams.get('purpose')==='project'?studio.browseProjectFolder(url.searchParams.get('dir')):browse(url.searchParams.get('dir'))));
+    if (method === 'POST' && route === '/api/directories') {const input=await body(req);return json(res,await createDirectory(input.parent,input.name));}
     if (method === 'GET' && route === '/api/git') { const p = studio.project(url.searchParams.get('projectId')); return json(res, await getWorkspaceGitInfo(p.folder)); }
     if (method === 'POST' && route === '/api/settings') { const result = studio.updateSettings(await body(req)); quotaCache = null; return json(res, result); }
     if (method === 'POST' && route === '/api/projects') return json(res, studio.saveProject(await body(req)));
+    if (method === 'POST' && route === '/api/git/clone') {
+      const input=await body(req); const result=await projectGit.clone(input);
+      return json(res,studio.saveProject({name:input.name||input.directory,folder:result.folder}));
+    }
+    const gitMatch=route.match(/^\/api\/projects\/([^/]+)\/git$/);
+    if(gitMatch){
+      const project=studio.project(gitMatch[1]);
+      if(method==='GET')return json(res,await projectGit.status(project.folder));
+      if(method==='POST'){
+        if(studio.state.jobs.some(j=>studio.project(j.projectId).folder===project.folder&&['queued','running','waiting_approval','waiting_permission','waiting_decision'].includes(j.status)))throw new Error('AI 작업을 마치거나 중단한 뒤 Git 작업을 실행해 주세요.');
+        return json(res,await projectGit.operate(project.folder,await body(req)));
+      }
+    }
     const knowledgeMatch = route.match(/^\/api\/projects\/([^/]+)\/knowledge$/);
     if (method === 'POST' && knowledgeMatch) return json(res, studio.saveKnowledge(knowledgeMatch[1], await body(req)));
     const projectMatch = route.match(/^\/api\/projects\/([^/]+)$/);
@@ -67,7 +83,7 @@ const server = http.createServer(async (req, res) => {
     if (method === 'POST' && route === '/api/presets') return json(res, studio.savePreset(await body(req)));
     const presetMatch = route.match(/^\/api\/presets\/([^/]+)$/);
     if (method === 'DELETE' && presetMatch) { studio.deletePreset(presetMatch[1]); return json(res, { ok: true }); }
-    if (method === 'POST' && route === '/api/jobs') return json(res, studio.enqueue(await body(req)));
+    if (method === 'POST' && route === '/api/jobs') {const input=await body(req);const room=studio.room(input.roomId);if(projectGit.isBusy(studio.project(room.projectId).folder))throw new Error('Git 작업이 끝난 뒤 AI 요청을 보내 주세요.');return json(res, studio.enqueue(input));}
     const messageMatch = route.match(/^\/api\/jobs\/([^/]+)\/messages$/);
     if (method === 'DELETE' && messageMatch) return json(res, studio.deleteMessage(messageMatch[1], await body(req)));
     const permissionMatch = route.match(/^\/api\/jobs\/([^/]+)\/permissions\/([^/]+)$/);
@@ -105,7 +121,7 @@ async function start(discover = discoverTailscale) {
     } catch(err) { access.warnings.push('Tailscale '+ip+' 연결 실패 ('+err.code+'). Tailscale 연결 후 프로그램을 다시 실행해 주세요.'); }
   }
   const info=access.snapshot();
-  console.log('AI 교배기 1.6.2\n이 실행 기기: '+info.localUrl);
+  console.log('AI 교배기 1.7.1\n이 실행 기기: '+info.localUrl);
   for(const url of info.tailscaleUrls) console.log('다른 기기: '+url);
   if(!info.tailscaleUrls.length)console.log(info.disabled?'Tailscale 접속이 꺼져 있습니다.':'Tailscale 주소를 찾지 못했습니다. Tailscale 연결 후 프로그램을 다시 실행해 주세요.');
   for(const warning of info.warnings)console.log(warning);

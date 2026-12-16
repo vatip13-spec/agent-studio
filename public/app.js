@@ -182,7 +182,7 @@ function renderHeader() {
   $('#room-title').textContent = r?.name || (p ? p.name : 'AI 교배기');
   $('#room-subtitle').textContent = p ? p.folder : '프로젝트를 추가하거나 선택해 주세요.';
   $('#room-subtitle').title = p?.folder || '';
-  $('#new-room').disabled = !p; $('#room-options').disabled = !r; $('#rename-room-button').disabled = !r; $('#context-toggle').disabled = !r;
+  $('#project-git').disabled = !p; $('#new-room').disabled = !p; $('#room-options').disabled = !r; $('#rename-room-button').disabled = !r; $('#context-toggle').disabled = !r;
   const demo = state.data.settings.executionMode === 'simulation';
   $('#mode-badge').textContent = demo ? '체험 실행 · 파일 변경 없음' : '실제 실행'; $('#mode-badge').classList.toggle('demo', demo);
 }
@@ -380,7 +380,7 @@ function collectExecution() {
 }
 function projectForm(id) {
   const p = id ? state.data.projects.find(p => p.id === id) : null;
-  modal(p ? '프로젝트 설정' : '새 프로젝트', `<form id="project-form" data-id="${esc(p?.id || '')}"><div class="field"><label for="project-name">프로젝트 이름</label><input id="project-name" maxlength="100" required placeholder="예: 실리태번 번역 확장" value="${esc(p?.name || '')}"></div><div class="field"><label for="project-folder">작업 폴더</label><div class="input-row"><input id="project-folder" required placeholder="프로젝트가 들어 있는 폴더" value="${esc(p?.folder || '')}"><button type="button" class="quiet" data-action="pick-project-folder">폴더 선택</button></div><p class="help">이 폴더에서 AI가 파일을 읽고 작업합니다. 새 프로젝트라면 실행 기기에 빈 폴더를 먼저 만들어 선택해 주세요.</p></div><div class="field"><label for="project-preset">기본 협업 프리셋</label><select id="project-preset">${presetOptions(p?.presetId || state.data.settings.defaultPresetId)}</select></div><div class="field"><label for="project-instructions">프로젝트 공통 지침</label><textarea id="project-instructions" rows="5" placeholder="예: 한국어로 설명하기, 기존 동작 유지하기, 배포는 요청했을 때만 하기">${esc(p?.instructions || '')}</textarea><p class="help">이 프로젝트 안의 모든 대화방에 적용합니다.</p></div><div class="modal-footer">${p ? `<button type="button" class="danger" data-action="delete-project" data-id="${esc(p.id)}">프로젝트 제거</button>` : '<span>실제 폴더와 파일은 그대로 유지됩니다.</span>'}<button type="submit" class="primary">${p ? '변경 저장' : '프로젝트 만들기'}</button></div></form>`, 'PROJECT');
+  modal(p ? '프로젝트 설정' : '새 프로젝트', `${!p ? '<button type="button" class="quiet full" data-action="git-clone">GitHub 저장소 가져오기</button><hr>' : ''}<form id="project-form" data-id="${esc(p?.id || '')}"><div class="field"><label for="project-name">프로젝트 이름</label><input id="project-name" maxlength="100" required placeholder="예: 실리태번 번역 확장" value="${esc(p?.name || '')}"></div><div class="field"><label for="project-folder">작업 폴더</label><div class="input-row"><input id="project-folder" required placeholder="프로젝트가 들어 있는 폴더" value="${esc(p?.folder || '')}"><button type="button" class="quiet" data-action="pick-project-folder">폴더 선택</button></div><p class="help">이 폴더에서 AI가 파일을 읽고 작업합니다. 새 프로젝트라면 실행 기기에 빈 폴더를 먼저 만들어 선택해 주세요.</p></div><div class="field"><label for="project-preset">기본 협업 프리셋</label><select id="project-preset">${presetOptions(p?.presetId || state.data.settings.defaultPresetId)}</select></div><div class="field"><label for="project-instructions">프로젝트 공통 지침</label><textarea id="project-instructions" rows="5" placeholder="예: 한국어로 설명하기, 기존 동작 유지하기, 배포는 요청했을 때만 하기">${esc(p?.instructions || '')}</textarea><p class="help">이 프로젝트 안의 모든 대화방에 적용합니다.</p></div><div class="modal-footer">${p ? `<button type="button" class="danger" data-action="delete-project" data-id="${esc(p.id)}">프로젝트 제거</button>` : '<span>실제 폴더와 파일은 그대로 유지됩니다.</span>'}<button type="submit" class="primary">${p ? '변경 저장' : '프로젝트 만들기'}</button></div></form>`, 'PROJECT');
 }
 async function refreshNetwork() {
   const target=$('#network-access'); if(!target) return;
@@ -432,12 +432,12 @@ function collectPreset() {
   $$('.step-editor').forEach(el => { const s = p.steps[Number(el.dataset.index)]; el.querySelectorAll('[data-field]').forEach(input => { s[input.dataset.field] = input.type === 'checkbox' ? input.checked : input.value; }); }); return p;
 }
 async function openPicker({ path = '', file = false, callback }) {
-  state.picker = { file, callback, path: '' }; $('#picker-title').textContent = file ? '참고 파일 선택' : '작업 폴더 선택'; $('#picker-help').textContent = file ? '텍스트 파일을 클릭하면 참고 자료에 추가합니다.' : '사용할 폴더를 열고 선택해 주세요.'; $('#picker-select').classList.toggle('hidden', file);
+  state.picker = { file, callback, path: '' }; $('#picker-create-form').classList.add('hidden'); $('#picker-new-name').value=''; $('#picker-create-status').textContent=''; $('#picker-title').textContent = file ? '참고 파일 선택' : '작업 폴더 선택'; $('#picker-help').textContent = file ? '텍스트 파일을 클릭하면 참고 자료에 추가합니다.' : '사용할 폴더를 열고 선택해 주세요.'; $('#picker-select').classList.toggle('hidden', file);
   if (!$('#picker').open) $('#picker').showModal(); await loadPicker(path);
 }
 let pickerRequest=0;
 async function loadPicker(path) {
-  const picker=state.picker, request=++pickerRequest;$('#picker-select').disabled=true;
+  const picker=state.picker, request=++pickerRequest;$('#picker-select').disabled=true;$('#picker-new').disabled=true;picker.path='';$('#picker-create-form').classList.add('hidden');$('#picker-create-status').textContent='';
   try {
     const query=[...(path?['dir='+encodeURIComponent(path)]:[]),...(!picker.file?['purpose=project']:[])].join('&');
     const data=await api('/api/browse'+(query?'?'+query:''));if(state.picker!==picker||request!==pickerRequest)return;
@@ -447,7 +447,15 @@ async function loadPicker(path) {
     $('#picker-storage-note').textContent=data.notice||'';
     $('#picker-items').innerHTML=data.entries.filter(e=>e.directory||picker.file).map(e=>`<button type="button" class="picker-entry" data-action="${e.directory?'picker-dir':'picker-file'}" data-path="${esc(e.path)}" ${e.unavailable?'disabled':''}><span>${e.directory?'▱':'·'}</span>${esc(e.name)}${e.directory?' /':''}</button>`).join('')||'<p class="help">폴더가 비어 있습니다.</p>';
   }catch(err){if(state.picker===picker&&request===pickerRequest)$('#picker-storage-note').textContent=err.message;throw err;}
-  finally{if(state.picker===picker&&request===pickerRequest)$('#picker-select').disabled=!picker.path;}
+  finally{if(state.picker===picker&&request===pickerRequest){$('#picker-select').disabled=!picker.path;$('#picker-new').disabled=!picker.path;}}
+}
+async function createPickerFolder(){
+  const picker=state.picker,parent=picker?.path,name=$('#picker-new-name').value;
+  if(!parent||picker.creating)return;
+  picker.creating=true;const controls=[...$('#picker').querySelectorAll('button,input')].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);$('#picker-create-status').textContent='폴더를 만들고 있습니다…';
+  try{const result=await api('/api/directories',{parent,name});if(state.picker===picker){await loadPicker(result.path);$('#picker-new-name').value='';$('#picker-create-status').textContent=picker.file?'새 폴더를 열었습니다.':'새 폴더를 열었습니다. 이 폴더 선택을 눌러 사용하세요.';}}
+  catch(err){$('#picker-create-status').textContent=err.message;}
+  finally{picker.creating=false;controls.forEach(([el,disabled])=>el.disabled=disabled);if(!picker.path){$('#picker-new').disabled=true;$('#picker-select').disabled=true;}}
 }
 function jobsModal() {
   const activeJobs = state.data.jobs.filter(isActive), recent = state.data.jobs.filter(j => !isActive(j)).slice(-15).reverse();
@@ -492,12 +500,17 @@ async function action(el) {
     case 'jump-job': document.querySelector('[data-job="' + CSS.escape(d.id) + '"]').scrollIntoView({behavior:'smooth',block:'center'}); break;
     case 'settings-tab': $$('.settings-panel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== d.tab)); $$('.settings-tab').forEach(b => { b.classList.toggle('selected',b.dataset.tab === d.tab); b.setAttribute('aria-selected',b.dataset.tab === d.tab); }); $('#modal-body').scrollTop = 0; break;
     case 'menu': $('#app').classList.toggle('menu-open'); $('.mobile-menu').setAttribute('aria-expanded',$('#app').classList.contains('menu-open')); break;
-    case 'new-project': projectForm(); break;
+    case 'git-clone': if(!gitBusy)gitCloneForm(); break;
+    case 'project-git': if(!gitBusy)await gitPanel(); break;
+    case 'git-refresh': if(!gitBusy)await gitPanel(gitProjectId); break;
+    case 'git-op': await gitOperation(d.op); break;
+    case 'git-pick-parent': await openPicker({path:$('#git-parent').value,callback:path=>{$('#git-parent').value=path;}}); break;
+    case 'new-project': if(!gitBusy)projectForm(); break;
     case 'edit-project': projectForm(d.id); break;
     case 'select-project': await switchProject(d.id); break;
     case 'select-room': switchRoom(d.id); break;
     case 'new-room': await newRoom(d.project || state.projectId); break;
-    case 'close-modal': $('#modal').close(); break;
+    case 'close-modal': if(!gitBusy)$('#modal').close(); break;
     case 'settings': settingsForm(); break;
     case 'toggle-quotas': $('#app').classList.toggle('quotas-collapsed'); $('#quota-collapse').textContent = $('#app').classList.contains('quotas-collapsed') ? '사용량 펼치기' : '사용량 접기'; $('#quota-collapse').setAttribute('aria-expanded', !$('#app').classList.contains('quotas-collapsed')); break;
     case 'decision-mode': await api('/api/rooms/' + state.roomId, { decisionMode: d.policy }); await refresh(); toast(d.policy === 'consult' ? '새로운 결정이 생기면 질문합니다. 진행 중인 호출에는 다음 AI 호출부터 적용합니다.' : '자동 진행으로 변경했습니다. 대기 중인 결정 질문은 권장안을 바탕으로 진행합니다.'); break;
@@ -529,6 +542,8 @@ async function action(el) {
     case 'remove-step': collectPreset(); state.editPreset.steps.splice(Number(d.index), 1); renderPresetForm(); break;
     case 'move-step': { collectPreset(); const i = Number(d.index), j = i + Number(d.dir); [state.editPreset.steps[i], state.editPreset.steps[j]] = [state.editPreset.steps[j], state.editPreset.steps[i]]; renderPresetForm(); break; }
     case 'pick-project-folder': await openPicker({ path: $('#project-folder').value, callback: path => { $('#project-folder').value = path; } }); break;
+    case 'picker-new': $('#picker-create-form').classList.remove('hidden');$('#picker-new-name').focus(); break;
+    case 'picker-create-cancel': $('#picker-create-form').classList.add('hidden');$('#picker-create-status').textContent=''; break;
     case 'picker-go': await loadPicker($('#picker-path').value); break;
     case 'picker-up': await loadPicker(state.picker.parent); break;
     case 'picker-dir': await loadPicker(d.path); break;
@@ -570,6 +585,7 @@ document.addEventListener('click', event => { const el = event.target.closest('[
 document.addEventListener('submit', async event => {
   event.preventDefault(); const form = event.target;
   try {
+    if(form.id==='picker-create-form') { await createPickerFolder(); return; }
     if (form.id === 'composer') return await send();
     if(form.id==='room-title-edit'||form.classList.contains('sidebar-rename-form'))return await saveRoomRename();
     if (form.id === 'project-form') {

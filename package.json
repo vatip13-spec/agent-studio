@@ -1,6 +1,6 @@
 {
   "name": "ai-crossbreeder",
-  "version": "1.6.2",
+  "version": "1.7.1",
   "description": "Local multi-project workspace for Codex, Antigravity and Claude Code",
   "main": "server.js",
   "scripts": {
